@@ -220,12 +220,21 @@
         </span>
       </div>
       <p class="text-xs text-stone-400 mt-0.5">
-        Based on S. P. Martin’s Jiffy Calculator • Data from Fred Parker’s Ultimate Exposure Computer • Modified by M. Zomborszki
+        Based on S. P. Martin’s Jiffy Calculator • Data from Fred Parker’s Ultimate Exposure Computer • Modified by M. Zomborszki • Digitized by M. McKay
       </p>
     </div>
 
     <!-- Quick Mode & Action Controls -->
     <div class="flex flex-wrap items-center gap-2">
+      <!-- 1/2 Stop vs 1/3 Stop Increment Toggle -->
+      <div class="inline-flex rounded-lg bg-stone-950 p-0.5 border border-stone-600" role="group" aria-label="Exposure Increment">
+        <button id="btn-step-half" onclick="setStepMode('half')" class="px-2.5 py-1 rounded-md text-xs font-mono-scale font-bold transition bg-red-700 text-amber-50 shadow cursor-pointer">
+          1/2 Stop
+        </button>
+        <button id="btn-step-third" onclick="setStepMode('third')" class="px-2.5 py-1 rounded-md text-xs font-mono-scale font-bold transition text-stone-300 hover:text-white cursor-pointer">
+          1/3 Stop
+        </button>
+      </div>
       <button id="btn-mode-normal" onclick="setSpecialMode('normal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-amber-600 text-white shadow cursor-pointer">
         Standard Scenes
       </button>
@@ -543,7 +552,7 @@
         <button onclick="closeHowToModal()" class="w-8 h-8 rounded-lg bg-stone-800 text-amber-50 font-bold hover:bg-stone-700 cursor-pointer">✕</button>
       </div>
       <div class="space-y-2.5 text-xs sm:text-sm text-stone-800 leading-relaxed">
-        <p><strong>1. Choose Your Film Speed (ISO):</strong> Click any ISO value in the left window (12 to 6400) or pick from the Film ISO dropdown to position the red hairline cursor.</p>
+        <p><strong>1. Choose Your Film Speed (ISO):</strong> Click any ISO value in the left window (12 to 25600) or pick from the Film ISO dropdown to position the red hairline cursor.</p>
         <p><strong>2. Align Scene Number or EV:</strong> Drag the vertical slide strip up or down, move the Slide Position bar, or click any Scene in the right-hand directory so your <strong>Scene Number</strong> lines up directly across from your <strong>Film Speed</strong>.</p>
         <p><strong>3. Read Equivalent Exposures:</strong> Look across to the right window. Every <strong>f/Stop</strong> is now mechanically aligned with its exact <strong>Shutter Speed</strong>. Any combination in the right window yields the exact same exposure!</p>
         <p><strong>4. Check Tripod &amp; Reciprocity Warnings:</strong> Exposures slower than 1/25s require a tripod, and exposures of 1 second or longer require film reciprocity compensation.</p>
@@ -559,7 +568,7 @@
   <script>
     /**
      * ============================================================================
-     * THE NEW JIFFY CALCULATOR — EXACT HALF-STOP SLIDE RULE ENGINE
+     * THE NEW JIFFY CALCULATOR — DUAL 1/2-STOP & 1/3-STOP SLIDE RULE ENGINE
      * ============================================================================
      */
 
@@ -746,32 +755,36 @@
       { ev: -1, desc: "Subjects lit by very dim ambient artificial light." }
     ];
 
-    // 3. Fixed Window Scales (21 rows in each window, 0.5 stop per row)
-    const LEFT_FIXED_ROWS_21 = [
-      { iso: 6,    label: "• 6",   evShift: -4.0, major: false },
-      { iso: 8,    label: "• 8",   evShift: -3.5, major: false },
-      { iso: 12,   label: "12",    evShift: -3.0, major: true },
-      { iso: 15,   label: "15",    evShift: -2.5, major: true },
-      { iso: 25,   label: "25",    evShift: -2.0, major: true },
-      { iso: 32,   label: "• 32",  evShift: -1.5, major: false },
-      { iso: 50,   label: "50",    evShift: -1.0, major: true },
-      { iso: 64,   label: "• 64",  evShift: -0.5, major: false },
-      { iso: 100,  label: "100",   evShift:  0.0, major: true },
-      { iso: 125,  label: "• 125", evShift:  0.5, major: false },
-      { iso: 200,  label: "200",   evShift:  1.0, major: true },
-      { iso: 250,  label: "• 250", evShift:  1.5, major: false },
-      { iso: 400,  label: "400",   evShift:  2.0, major: true },
-      { iso: 500,  label: "• 500", evShift:  2.5, major: false },
-      { iso: 800,  label: "800",   evShift:  3.0, major: true },
-      { iso: 1000, label: "• 1000",evShift:  3.5, major: false },
-      { iso: 1600, label: "1600",  evShift:  4.0, major: true },
-      { iso: 2000, label: "• 2000",evShift:  4.5, major: false },
-      { iso: 3200, label: "3200",  evShift:  5.0, major: true },
-      { iso: 4000, label: "• 4000",evShift:  5.5, major: false },
-      { iso: 6400, label: "6400",  evShift:  6.0, major: true }
+    // 3A. HALF-STOP SCALES (ISO 6 up to ISO 25600, 25 rows @ 0.5 stop/row)
+    const HALF_STOP_ISOS = [
+      { iso: 6,     label: "• 6",     evShift: -4.0, major: false },
+      { iso: 8,     label: "• 8",     evShift: -3.5, major: false },
+      { iso: 12,    label: "12",      evShift: -3.0, major: true },
+      { iso: 15,    label: "15",      evShift: -2.5, major: true },
+      { iso: 25,    label: "25",      evShift: -2.0, major: true },
+      { iso: 32,    label: "• 32",    evShift: -1.5, major: false },
+      { iso: 50,    label: "50",      evShift: -1.0, major: true },
+      { iso: 64,    label: "• 64",    evShift: -0.5, major: false },
+      { iso: 100,   label: "100",     evShift:  0.0, major: true },
+      { iso: 125,   label: "• 125",   evShift:  0.5, major: false },
+      { iso: 200,   label: "200",     evShift:  1.0, major: true },
+      { iso: 250,   label: "• 250",   evShift:  1.5, major: false },
+      { iso: 400,   label: "400",     evShift:  2.0, major: true },
+      { iso: 500,   label: "• 500",   evShift:  2.5, major: false },
+      { iso: 800,   label: "800",     evShift:  3.0, major: true },
+      { iso: 1000,  label: "• 1000",  evShift:  3.5, major: false },
+      { iso: 1600,  label: "1600",    evShift:  4.0, major: true },
+      { iso: 2000,  label: "• 2000",  evShift:  4.5, major: false },
+      { iso: 3200,  label: "3200",    evShift:  5.0, major: true },
+      { iso: 4000,  label: "• 4000",  evShift:  5.5, major: false },
+      { iso: 6400,  label: "6400",    evShift:  6.0, major: true },
+      { iso: 9000,  label: "• 9000",  evShift:  6.5, major: false },
+      { iso: 12800, label: "12800",   evShift:  7.0, major: true },
+      { iso: 18000, label: "• 18000", evShift:  7.5, major: false },
+      { iso: 25600, label: "25600",   evShift:  8.0, major: true }
     ];
 
-    const RIGHT_FIXED_FSTOPS = [
+    const HALF_STOP_FSTOPS = [
       { label: "f/32",  av: 10.0, major: true },
       { label: "f/27",  av:  9.5, major: false },
       { label: "f/22",  av:  9.0, major: true },
@@ -795,7 +808,82 @@
       { label: "f/1",   av:  0.0, major: true }
     ];
 
-    // Exact Jiffy Shutter Speed table indexed by integer halfTv = Math.round(Tv * 2)
+    // 3B. THIRD-STOP SCALES (Standard 1/3-stop ISO 6 to 25600, 37 rows @ 1/3 stop/row)
+    const THIRD_STOP_ISOS = [
+      { iso: 6,     label: "6",       evShift: -4.0,     major: true },
+      { iso: 8,     label: "• 8",     evShift: -11 / 3,  major: false },
+      { iso: 10,    label: "• 10",    evShift: -10 / 3,  major: false },
+      { iso: 12,    label: "12",      evShift: -3.0,     major: true },
+      { iso: 16,    label: "• 16",    evShift: -8 / 3,   major: false },
+      { iso: 20,    label: "• 20",    evShift: -7 / 3,   major: false },
+      { iso: 25,    label: "25",      evShift: -2.0,     major: true },
+      { iso: 32,    label: "• 32",    evShift: -5 / 3,   major: false },
+      { iso: 40,    label: "• 40",    evShift: -4 / 3,   major: false },
+      { iso: 50,    label: "50",      evShift: -1.0,     major: true },
+      { iso: 64,    label: "• 64",    evShift: -2 / 3,   major: false },
+      { iso: 80,    label: "• 80",    evShift: -1 / 3,   major: false },
+      { iso: 100,   label: "100",     evShift:  0.0,     major: true },
+      { iso: 125,   label: "• 125",   evShift:  1 / 3,   major: false },
+      { iso: 160,   label: "• 160",   evShift:  2 / 3,   major: false },
+      { iso: 200,   label: "200",     evShift:  1.0,     major: true },
+      { iso: 250,   label: "• 250",   evShift:  4 / 3,   major: false },
+      { iso: 320,   label: "• 320",   evShift:  5 / 3,   major: false },
+      { iso: 400,   label: "400",     evShift:  2.0,     major: true },
+      { iso: 500,   label: "• 500",   evShift:  7 / 3,   major: false },
+      { iso: 640,   label: "• 640",   evShift:  8 / 3,   major: false },
+      { iso: 800,   label: "800",     evShift:  3.0,     major: true },
+      { iso: 1000,  label: "• 1000",  evShift:  10 / 3,  major: false },
+      { iso: 1250,  label: "• 1250",  evShift:  11 / 3,  major: false },
+      { iso: 1600,  label: "1600",    evShift:  4.0,     major: true },
+      { iso: 2000,  label: "• 2000",  evShift:  13 / 3,  major: false },
+      { iso: 2500,  label: "• 2500",  evShift:  14 / 3,  major: false },
+      { iso: 3200,  label: "3200",    evShift:  5.0,     major: true },
+      { iso: 4000,  label: "• 4000",  evShift:  16 / 3,  major: false },
+      { iso: 5000,  label: "• 5000",  evShift:  17 / 3,  major: false },
+      { iso: 6400,  label: "6400",    evShift:  6.0,     major: true },
+      { iso: 8000,  label: "• 8000",  evShift:  19 / 3,  major: false },
+      { iso: 10000, label: "• 10000", evShift:  20 / 3,  major: false },
+      { iso: 12800, label: "12800",   evShift:  7.0,     major: true },
+      { iso: 16000, label: "• 16000", evShift:  22 / 3,  major: false },
+      { iso: 20000, label: "• 20000", evShift:  23 / 3,  major: false },
+      { iso: 25600, label: "25600",   evShift:  8.0,     major: true }
+    ];
+
+    const THIRD_STOP_FSTOPS = [
+      { label: "f/32",  av: 10.0,    major: true },
+      { label: "f/29",  av: 29 / 3,  major: false },
+      { label: "f/25",  av: 28 / 3,  major: false },
+      { label: "f/22",  av: 9.0,     major: true },
+      { label: "f/20",  av: 26 / 3,  major: false },
+      { label: "f/18",  av: 25 / 3,  major: false },
+      { label: "f/16",  av: 8.0,     major: true },
+      { label: "f/14",  av: 23 / 3,  major: false },
+      { label: "f/13",  av: 22 / 3,  major: false },
+      { label: "f/11",  av: 7.0,     major: true },
+      { label: "f/10",  av: 20 / 3,  major: false },
+      { label: "f/9",   av: 19 / 3,  major: false },
+      { label: "f/8",   av: 6.0,     major: true },
+      { label: "f/7.1", av: 17 / 3,  major: false },
+      { label: "f/6.3", av: 16 / 3,  major: false },
+      { label: "f/5.6", av: 5.0,     major: true },
+      { label: "f/5",   av: 14 / 3,  major: false },
+      { label: "f/4.5", av: 13 / 3,  major: false },
+      { label: "f/4",   av: 4.0,     major: true },
+      { label: "f/3.5", av: 11 / 3,  major: false },
+      { label: "f/3.2", av: 10 / 3,  major: false },
+      { label: "f/2.8", av: 3.0,     major: true },
+      { label: "f/2.5", av: 8 / 3,   major: false },
+      { label: "f/2.2", av: 7 / 3,   major: false },
+      { label: "f/2",   av: 2.0,     major: true },
+      { label: "f/1.8", av: 5 / 3,   major: false },
+      { label: "f/1.6", av: 4 / 3,   major: false },
+      { label: "f/1.4", av: 1.0,     major: true },
+      { label: "f/1.2", av: 2 / 3,   major: false },
+      { label: "f/1.1", av: 1 / 3,   major: false },
+      { label: "f/1",   av: 0.0,     major: true }
+    ];
+
+    // Exact Jiffy 1/2-stop Shutter Speed table indexed by halfTv = Math.round(Tv * 2)
     const EXACT_SHUTTER_BY_HALF_TV = {
       "-26": { label: "2 hr",   starLabel: "2 hr+",   sec: 7200 },
       "-25": { label: "90 min", starLabel: "90 hr",   sec: 5400 },
@@ -852,46 +940,204 @@
       "26":  { label: "1/8000", starLabel: "1/8000",  sec: 1/8000 }
     };
 
-    const SLIDER_SCALE = [];
+    // Exact 1/3-stop Shutter Speed table indexed by thirdTv = Math.round(Tv * 3)
+    const EXACT_SHUTTER_BY_THIRD_TV = {
+      "-39": { label: "2 hr",   starLabel: "2 hr+",   sec: 7200 },
+      "-38": { label: "100 min",starLabel: "100 hr",  sec: 6000 },
+      "-37": { label: "80 min", starLabel: "80 hr",   sec: 4800 },
+      "-36": { label: "1 hr",   starLabel: "60 hr",   sec: 3600 },
+      "-35": { label: "50 min", starLabel: "50 hr",   sec: 3000 },
+      "-34": { label: "40 min", starLabel: "40 hr",   sec: 2400 },
+      "-33": { label: "30 min", starLabel: "30 hr",   sec: 1800 },
+      "-32": { label: "25 min", starLabel: "25 hr",   sec: 1500 },
+      "-31": { label: "20 min", starLabel: "20 hr",   sec: 1200 },
+      "-30": { label: "15 min", starLabel: "15 hr",   sec: 900 },
+      "-29": { label: "13 min", starLabel: "13 hr",   sec: 780 },
+      "-28": { label: "10 min", starLabel: "10 hr",   sec: 600 },
+      "-27": { label: "8 min",  starLabel: "8 hr",    sec: 480 },
+      "-26": { label: "6.5 min",starLabel: "6.5 hr",  sec: 390 },
+      "-25": { label: "5 min",  starLabel: "5 hr",    sec: 300 },
+      "-24": { label: "4 min",  starLabel: "4 hr",    sec: 240 },
+      "-23": { label: "3 min",  starLabel: "3 hr",    sec: 180 },
+      "-22": { label: "2.5 min",starLabel: "2.5 hr",  sec: 150 },
+      "-21": { label: "2 min",  starLabel: "2 hr",    sec: 120 },
+      "-20": { label: "100 s",  starLabel: "100 min", sec: 100 },
+      "-19": { label: "80 s",   starLabel: "80 min",  sec: 80 },
+      "-18": { label: "60 s",   starLabel: "60 min",  sec: 60 },
+      "-17": { label: "50 s",   starLabel: "50 min",  sec: 50 },
+      "-16": { label: "40 s",   starLabel: "40 min",  sec: 40 },
+      "-15": { label: "30 s",   starLabel: "30 min",  sec: 30 },
+      "-14": { label: "25 s",   starLabel: "25 min",  sec: 25 },
+      "-13": { label: "20 s",   starLabel: "20 min",  sec: 20 },
+      "-12": { label: "15 s",   starLabel: "15 min",  sec: 15 },
+      "-11": { label: "13 s",   starLabel: "13 min",  sec: 13 },
+      "-10": { label: "10 s",   starLabel: "10 min",  sec: 10 },
+      "-9":  { label: "8 s",    starLabel: "8 min",   sec: 8 },
+      "-8":  { label: "6 s",    starLabel: "6 min",   sec: 6 },
+      "-7":  { label: "5 s",    starLabel: "5 min",   sec: 5 },
+      "-6":  { label: "4 s",    starLabel: "4 min",   sec: 4 },
+      "-5":  { label: "3.2 s",  starLabel: "3.2 min", sec: 3.2 },
+      "-4":  { label: "2.5 s",  starLabel: "2.5 min", sec: 2.5 },
+      "-3":  { label: "2 s",    starLabel: "2 min",   sec: 2 },
+      "-2":  { label: "1.6 s",  starLabel: "1.6 min", sec: 1.6 },
+      "-1":  { label: "1.3 s",  starLabel: "1.3 min", sec: 1.3 },
+      "0":   { label: "1 s",    starLabel: "1 min",   sec: 1 },
+      "1":   { label: "1/1.3",  starLabel: "1/1.3",   sec: 1/1.3 },
+      "2":   { label: "1/1.6",  starLabel: "1/1.6",   sec: 1/1.6 },
+      "3":   { label: "1/2",    starLabel: "1/2",     sec: 0.5 },
+      "4":   { label: "1/2.5",  starLabel: "1/2.5",   sec: 1/2.5 },
+      "5":   { label: "1/3",    starLabel: "1/3",     sec: 1/3 },
+      "6":   { label: "1/4",    starLabel: "1/4",     sec: 0.25 },
+      "7":   { label: "1/5",    starLabel: "1/5",     sec: 0.2 },
+      "8":   { label: "1/6",    starLabel: "1/6",     sec: 1/6 },
+      "9":   { label: "1/8",    starLabel: "1/8",     sec: 0.125 },
+      "10":  { label: "1/10",   starLabel: "1/10",    sec: 0.1 },
+      "11":  { label: "1/13",   starLabel: "1/13",    sec: 1/13 },
+      "12":  { label: "1/15",   starLabel: "1/15",    sec: 1/15 },
+      "13":  { label: "1/20",   starLabel: "1/20",    sec: 0.05 },
+      "14":  { label: "1/25",   starLabel: "1/25",    sec: 0.04 },
+      "15":  { label: "1/30",   starLabel: "1/30",    sec: 1/30 },
+      "16":  { label: "1/40",   starLabel: "1/40",    sec: 0.025 },
+      "17":  { label: "1/50",   starLabel: "1/50",    sec: 0.02 },
+      "18":  { label: "1/60",   starLabel: "1/60",    sec: 1/60 },
+      "19":  { label: "1/80",   starLabel: "1/80",    sec: 1/80 },
+      "20":  { label: "1/100",  starLabel: "1/100",   sec: 0.01 },
+      "21":  { label: "1/125",  starLabel: "1/125",   sec: 1/125 },
+      "22":  { label: "1/160",  starLabel: "1/160",   sec: 1/160 },
+      "23":  { label: "1/200",  starLabel: "1/200",   sec: 0.005 },
+      "24":  { label: "1/250",  starLabel: "1/250",   sec: 1/250 },
+      "25":  { label: "1/320",  starLabel: "1/320",   sec: 1/320 },
+      "26":  { label: "1/400",  starLabel: "1/400",   sec: 1/400 },
+      "27":  { label: "1/500",  starLabel: "1/500",   sec: 1/500 },
+      "28":  { label: "1/640",  starLabel: "1/640",   sec: 1/640 },
+      "29":  { label: "1/800",  starLabel: "1/800",   sec: 1/800 },
+      "30":  { label: "1/1000", starLabel: "1/1000",  sec: 1/1000 },
+      "31":  { label: "1/1250", starLabel: "1/1250",  sec: 1/1250 },
+      "32":  { label: "1/1600", starLabel: "1/1600",  sec: 1/1600 },
+      "33":  { label: "1/2000", starLabel: "1/2000",  sec: 1/2000 },
+      "34":  { label: "1/2500", starLabel: "1/2500",  sec: 1/2500 },
+      "35":  { label: "1/3200", starLabel: "1/3200",  sec: 1/3200 },
+      "36":  { label: "1/4000", starLabel: "1/4000",  sec: 1/4000 },
+      "37":  { label: "1/5000", starLabel: "1/5000",  sec: 1/5000 },
+      "38":  { label: "1/6400", starLabel: "1/6400",  sec: 1/6400 },
+      "39":  { label: "1/8000", starLabel: "1/8000",  sec: 1/8000 }
+    };
+
+    // Build SLIDER_SCALE for Half-Stop mode (step = 0.5 EV)
+    const HALF_SLIDER_SCALE = [];
     for (let k = 0; k <= 54; k++) {
       const ev100 = 17.0 - 0.5 * k;
       const halfTv = -26 + k;
       const sceneObj = SCENES_DATA.find(s => Math.abs(s.ev100 - ev100) < 0.01) || null;
       const shutterObj = EXACT_SHUTTER_BY_HALF_TV[String(halfTv)] || { label: "—", starLabel: "—", sec: 1 };
 
-      SLIDER_SCALE.push({
+      HALF_SLIDER_SCALE.push({
         k,
         ev100,
         sceneNum: sceneObj ? sceneObj.num : null,
-        halfTv,
+        stepTv: halfTv,
         shutterLabel: shutterObj.label,
         starLabel: shutterObj.starLabel,
         shutterSec: shutterObj.sec
       });
     }
 
+    // Build SLIDER_SCALE for Third-Stop mode (step = 1/3 EV; Scenes placed at nearest 1/3-stop step)
+    const THIRD_SLIDER_SCALE = [];
+    for (let k = 0; k <= 81; k++) {
+      const ev100 = 17.0 - k / 3;
+      const thirdTv = -39 + k;
+      const shutterObj = EXACT_SHUTTER_BY_THIRD_TV[String(thirdTv)] || { label: "—", starLabel: "—", sec: 1 };
+
+      THIRD_SLIDER_SCALE.push({
+        k,
+        ev100,
+        sceneNum: null,
+        stepTv: thirdTv,
+        shutterLabel: shutterObj.label,
+        starLabel: shutterObj.starLabel,
+        shutterSec: shutterObj.sec
+      });
+    }
+    // Map each of the 26 Scenes onto its closest 1/3-stop row so every Scene has a unique row
+    SCENES_DATA.forEach(s => {
+      const kIdx = Math.round((17.0 - s.ev100) * 3);
+      if (THIRD_SLIDER_SCALE[kIdx]) {
+        THIRD_SLIDER_SCALE[kIdx].sceneNum = s.num;
+      }
+    });
+
     // Application State
     const state = {
-      selectedIsoIndex: 12, // Default: ISO 400 (index 12 in LEFT_FIXED_ROWS_21)
-      leftShift: 7,         // Default: aligns ISO 400 (r=12) with k_left = 12 + 7 = 19 (Scene 8, EV 7.5)
+      stepMode: 'half',        // 'half' (1/2 stop) or 'third' (1/3 stop)
+      selectedIsoIndex: 12,    // Default: ISO 400
+      leftShift: 0,            // Default: aligns ISO 400 with Scene 1 switch back to 7 for Scene 8 if needed
       specialMode: 'normal',
-      focusedFStopIndex: 8
+      focusedFStopIndex: 8     // Default: f/8
     };
 
+    function getActiveConfig() {
+      if (state.stepMode === 'third') {
+        return {
+          stepsPerStop: 3,
+          isos: THIRD_STOP_ISOS,
+          fstops: THIRD_STOP_FSTOPS,
+          sliderScale: THIRD_SLIDER_SCALE,
+          windowRows: THIRD_STOP_ISOS.length // Shows full 1/3-stop ISO 6 through ISO 25600 scale
+        };
+      }
+      return {
+        stepsPerStop: 2,
+        isos: HALF_STOP_ISOS,
+        fstops: HALF_STOP_FSTOPS,
+        sliderScale: HALF_SLIDER_SCALE,
+        windowRows: HALF_STOP_ISOS.length // Shows full 1/2-stop ISO 6 through ISO 25600 scale
+      };
+    }
+
+    function formatEvValue(ev) {
+      const rounded = Math.round(ev * 100) / 100;
+      if (Math.abs(rounded - Math.round(rounded)) < 0.02) {
+        return String(Math.round(rounded));
+      }
+      if (state.stepMode === 'half') {
+        return rounded.toFixed(1);
+      }
+      const whole = Math.trunc(rounded);
+      const frac = Math.abs(rounded - whole);
+      const sign = rounded < 0 && whole === 0 ? '-' : '';
+      if (Math.abs(frac - 1 / 3) < 0.05) return `${sign}${whole}.3`;
+      if (Math.abs(frac - 2 / 3) < 0.05) return `${sign}${whole}.7`;
+      return rounded.toFixed(1);
+    }
+
     function getRowHeight() {
+      if (state.stepMode === 'third') {
+        return window.innerWidth <= 640 ? 20 : 22;
+      }
       const val = getComputedStyle(document.documentElement).getPropertyValue('--row-h').trim();
       return parseFloat(val) || 28;
     }
 
     function getCurrentAlignment() {
-      const isoRow = LEFT_FIXED_ROWS_21[state.selectedIsoIndex];
-      const kLeft = Math.max(0, Math.min(SLIDER_SCALE.length - 1, state.selectedIsoIndex + state.leftShift));
-      const leftItem = SLIDER_SCALE[kLeft];
+      const cfg = getActiveConfig();
+      const isoRow = cfg.isos[state.selectedIsoIndex] || cfg.isos[0];
+      const kLeft = Math.max(0, Math.min(cfg.sliderScale.length - 1, state.selectedIsoIndex + state.leftShift));
+      const leftItem = cfg.sliderScale[kLeft];
       const ev100 = leftItem.ev100;
       const effectiveEv = ev100 + isoRow.evShift;
-      const sRight = 32 - kLeft + state.selectedIsoIndex;
+
+      // Exact lockstep alignment between Left and Right sliding strips:
+      // At f/32 (Av = 10), Tv = EV_eff - 10 => stepTv = (ev100 + isoRow.evShift - 10) * stepsPerStop
+      // Since kLeft = (17 - ev100) * stepsPerStop and stepTv_right = -13 * stepsPerStop + kRight:
+      // sRight = kRight(r=0) = (13 + ev100 + isoRow.evShift - 10) * stepsPerStop
+      //        = (20 - kLeft / stepsPerStop + isoRow.evShift) * stepsPerStop
+      //        = 20 * stepsPerStop - kLeftAtIso100
+      const kLeftAtIso100 = kLeft - Math.round(isoRow.evShift * cfg.stepsPerStop);
+      const sRight = 20 * cfg.stepsPerStop - kLeftAtIso100;
 
       return {
+        cfg,
         isoRow,
         kLeft,
         leftItem,
@@ -902,9 +1148,10 @@
     }
 
     function renderRightSliderStrip() {
+      const cfg = getActiveConfig();
       const rightStrip = document.getElementById('right-slider-strip');
-      rightStrip.innerHTML = SLIDER_SCALE.map((item) => {
-        const isWholeStop = item.halfTv % 2 === 0;
+      rightStrip.innerHTML = cfg.sliderScale.map((item) => {
+        const isWholeStop = Math.abs(item.stepTv % cfg.stepsPerStop) === 0;
         const isTripod = item.shutterSec > 1 / 25 + 0.0001;
         const displayLabel = state.specialMode === 'stars' ? item.starLabel : item.shutterLabel;
         return `
@@ -917,12 +1164,13 @@
     }
 
     function buildCalculatorDOM() {
+      const cfg = getActiveConfig();
       const filmCol = document.getElementById('film-speed-col');
       const leftStrip = document.getElementById('left-slider-strip');
       const fstopCol = document.getElementById('fstop-col');
 
-      // 1. Fixed Left Column (FILM SPEED)
-      filmCol.innerHTML = LEFT_FIXED_ROWS_21.map((row, idx) => `
+      // 1. Fixed Left Column (FILM SPEED up to 25600)
+      filmCol.innerHTML = cfg.isos.map((row, idx) => `
         <div
           onclick="selectIsoRow(${idx})"
           data-iso-idx="${idx}"
@@ -935,7 +1183,7 @@
       `).join('');
 
       // 2. Fixed Right Column (f/STOP)
-      fstopCol.innerHTML = RIGHT_FIXED_FSTOPS.map((row, idx) => `
+      fstopCol.innerHTML = cfg.fstops.map((row, idx) => `
         <div
           onclick="selectFStopRow(${idx})"
           data-fstop-idx="${idx}"
@@ -946,12 +1194,14 @@
           <span class="text-[10px] text-stone-400">${row.major ? '◂' : ''}</span>
         </div>
       `).join('');
+
       // 3. Sliding Left Strip (EV @ ISO 100 on left, SCENE NUMBER on right — matching printed card)
-      leftStrip.innerHTML = SLIDER_SCALE.map((item) => {
+      leftStrip.innerHTML = cfg.sliderScale.map((item) => {
         const isScene = item.sceneNum !== null;
-        const isWholeEv = Number.isInteger(item.ev100);
-        const showEvLabel = isWholeEv && item.ev100 >= -1 && item.ev100 <= 17;
-        const evDisplay = showEvLabel ? item.ev100.toString() : '';
+        const isWholeEv = Math.abs(item.ev100 - Math.round(item.ev100)) < 0.02;
+        const wholeEvVal = Math.round(item.ev100);
+        const showEvLabel = isWholeEv && wholeEvVal >= -1 && wholeEvVal <= 17;
+        const evDisplay = showEvLabel ? String(wholeEvVal) : '';
         return `
           <div class="scale-row ${isWholeEv ? 'scale-row-major' : ''} grid grid-cols-7 items-center text-center font-mono-scale text-xs sm:text-sm">
             <div class="col-span-3 border-r border-stone-300/80 h-full flex items-center justify-center text-[11px] sm:text-xs ${showEvLabel ? 'font-bold text-stone-900' : 'text-stone-400'}">
@@ -971,9 +1221,12 @@
     }
 
     function populateDropdowns() {
+      const cfg = getActiveConfig();
+      const stepLabel = state.stepMode === 'third' ? '1/3' : '1/2';
+
       const isoSelect = document.getElementById('select-iso');
-      isoSelect.innerHTML = LEFT_FIXED_ROWS_21.map((row, idx) =>
-        `<option value="${idx}">ISO ${row.iso}${row.major ? '' : ' (1/2)'}</option>`
+      isoSelect.innerHTML = cfg.isos.map((row, idx) =>
+        `<option value="${idx}">ISO ${row.iso}${row.major ? '' : ` (${stepLabel})`}</option>`
       ).join('');
 
       const sceneSelect = document.getElementById('select-scene');
@@ -983,23 +1236,26 @@
       }).join('');
 
       const evSelect = document.getElementById('select-ev');
-      const evOptions = [];
-      for (let ev = 17; ev >= -1; ev -= 0.5) {
-        const label = Number.isInteger(ev) ? `EV ${ev}` : `EV ${ev.toFixed(1)} (1/2 stop)`;
-        evOptions.push(`<option value="${ev}">${label}</option>`);
-      }
-      evSelect.innerHTML = evOptions.join('');
+      evSelect.innerHTML = cfg.sliderScale
+        .filter(item => item.ev100 <= 17.01 && item.ev100 >= -1.51)
+        .map(item => {
+          const isWhole = Math.abs(item.ev100 - Math.round(item.ev100)) < 0.02;
+          const evTxt = formatEvValue(item.ev100);
+          const label = isWhole ? `EV ${evTxt}` : `EV ${evTxt} (${stepLabel} stop)`;
+          return `<option value="${item.k}">EV ${evTxt}${isWhole ? '' : ` (${stepLabel} stop)`}</option>`;
+        }).join('');
     }
 
     function updateUI() {
       const rowH = getRowHeight();
-      const { isoRow, kLeft, leftItem, ev100, effectiveEv, sRight } = getCurrentAlignment();
+      document.documentElement.style.setProperty('--row-h', `${rowH}px`);
+      const { cfg, isoRow, kLeft, leftItem, ev100, effectiveEv, sRight } = getCurrentAlignment();
 
-      // Explicit window height (21 rows)
+      // Explicit window height dynamically sized to show the full ISO scale (up to 25600)
       const leftWin = document.getElementById('left-window');
       const rightWin = document.getElementById('right-window');
-      leftWin.style.height = `${rowH * 21}px`;
-      rightWin.style.height = `${rowH * 21}px`;
+      leftWin.style.height = `${rowH * cfg.windowRows}px`;
+      rightWin.style.height = `${rowH * cfg.windowRows}px`;
 
       // Position Left & Right Hairline Cursors
       const leftCursor = document.getElementById('left-cursor');
@@ -1017,16 +1273,17 @@
       const rangeInput = document.getElementById('insert-range-slider');
       if (rangeInput) {
         rangeInput.min = String(-state.selectedIsoIndex);
-        rangeInput.max = String((SLIDER_SCALE.length - 1) - state.selectedIsoIndex);
+        rangeInput.max = String((cfg.sliderScale.length - 1) - state.selectedIsoIndex);
         rangeInput.value = String(state.leftShift);
       }
 
-      const evStr = Number.isInteger(ev100) ? ev100 : ev100.toFixed(1);
-      const effEvStr = Number.isInteger(effectiveEv) ? effectiveEv : effectiveEv.toFixed(1);
+      const evStr = formatEvValue(ev100);
+      const effEvStr = formatEvValue(effectiveEv);
+      const isWholeEv = Math.abs(ev100 - Math.round(ev100)) < 0.02;
       const sceneLabel = leftItem.sceneNum ? `Scene ${leftItem.sceneNum}` : `EV ${evStr}`;
-      const evWindowBadgeText = Number.isInteger(ev100) && ev100 >= -1 && ev100 <= 17
-        ? `EV ${ev100} @ ISO 100`
-        : `Half-Stop (EV ${evStr}) @ ISO 100`;
+      const evWindowBadgeText = isWholeEv && Math.round(ev100) >= -1 && Math.round(ev100) <= 17
+        ? `EV ${Math.round(ev100)} @ ISO 100`
+        : `${state.stepMode === 'third' ? '1/3-Stop' : '1/2-Stop'} (EV ${evStr}) @ ISO 100`;
 
       const posBadge = document.getElementById('slider-pos-badge');
       if (posBadge) {
@@ -1056,7 +1313,7 @@
       // Sync Quick-Select Dropdowns
       document.getElementById('select-iso').value = String(state.selectedIsoIndex);
       document.getElementById('select-scene').value = leftItem.sceneNum ? String(leftItem.sceneNum) : "";
-      document.getElementById('select-ev').value = String(ev100);
+      document.getElementById('select-ev').value = String(kLeft);
 
       // Update Readout Headline & Labels
       document.getElementById('readout-headline').textContent =
@@ -1085,9 +1342,9 @@
       let anyTripod = false;
       let anyReciprocity = false;
 
-      const pairsHtml = RIGHT_FIXED_FSTOPS.map((fRow, rIdx) => {
+      const pairsHtml = cfg.fstops.map((fRow, rIdx) => {
         const kRight = rIdx + sRight;
-        const sItem = SLIDER_SCALE[kRight];
+        const sItem = cfg.sliderScale[kRight];
         if (!sItem) return '';
 
         const isFocused = rIdx === state.focusedFStopIndex;
@@ -1156,9 +1413,87 @@
       });
     }
 
+    function setStepMode(mode) {
+      if (state.stepMode === mode) return;
+
+      // Preserve current ISO, Scene/EV alignment, and f/Stop when switching increments
+      const prevAlignment = getCurrentAlignment();
+      const targetIso = prevAlignment.isoRow.iso;
+      const targetSceneNum = prevAlignment.leftItem.sceneNum;
+      const targetEv100 = prevAlignment.ev100;
+      const targetAv = prevAlignment.cfg.fstops[state.focusedFStopIndex]?.av ?? 6.0;
+
+      state.stepMode = mode;
+
+      // Update top toggle button styling & header badge
+      const btnHalf = document.getElementById('btn-step-half');
+      const btnThird = document.getElementById('btn-step-third');
+      const badge = document.querySelector('header span.font-mono-scale');
+
+      if (mode === 'third') {
+        btnThird.className = "px-2.5 py-1 rounded-md text-xs font-mono-scale font-bold transition bg-red-700 text-amber-50 shadow cursor-pointer";
+        btnHalf.className = "px-2.5 py-1 rounded-md text-xs font-mono-scale font-bold transition text-stone-300 hover:text-white cursor-pointer";
+        if (badge) badge.textContent = "1/3-STOP SLIDE RULE";
+      } else {
+        btnHalf.className = "px-2.5 py-1 rounded-md text-xs font-mono-scale font-bold transition bg-red-700 text-amber-50 shadow cursor-pointer";
+        btnThird.className = "px-2.5 py-1 rounded-md text-xs font-mono-scale font-bold transition text-stone-300 hover:text-white cursor-pointer";
+        if (badge) badge.textContent = "1/2-STOP SLIDE RULE";
+      }
+
+      const newCfg = getActiveConfig();
+
+      // Find closest matching ISO index in the new scale
+      let bestIsoIdx = 0;
+      let minIsoDiff = Infinity;
+      newCfg.isos.forEach((row, idx) => {
+        const diff = Math.abs(Math.log2(row.iso) - Math.log2(targetIso));
+        if (diff < minIsoDiff) {
+          minIsoDiff = diff;
+          bestIsoIdx = idx;
+        }
+      });
+      state.selectedIsoIndex = bestIsoIdx;
+
+      // Find closest matching f/Stop index in the new scale
+      let bestFIdx = 0;
+      let minAvDiff = Infinity;
+      newCfg.fstops.forEach((row, idx) => {
+        const diff = Math.abs(row.av - targetAv);
+        if (diff < minAvDiff) {
+          minAvDiff = diff;
+          bestFIdx = idx;
+        }
+      });
+      state.focusedFStopIndex = bestFIdx;
+
+      // Rebuild the DOM scales for the chosen increment
+      buildCalculatorDOM();
+
+      // Re-align to the exact same Scene or closest EV
+      if (targetSceneNum !== null) {
+        const kScene = newCfg.sliderScale.findIndex(item => item.sceneNum === targetSceneNum);
+        if (kScene !== -1) {
+          setClampedLeftShift(kScene - state.selectedIsoIndex);
+          return;
+        }
+      }
+
+      let bestK = 0;
+      let minEvDiff = Infinity;
+      newCfg.sliderScale.forEach((item, k) => {
+        const diff = Math.abs(item.ev100 - targetEv100);
+        if (diff < minEvDiff) {
+          minEvDiff = diff;
+          bestK = k;
+        }
+      });
+      setClampedLeftShift(bestK - state.selectedIsoIndex);
+    }
+
     function setClampedLeftShift(desiredShift) {
+      const cfg = getActiveConfig();
       const minLeftShift = -state.selectedIsoIndex;
-      const maxLeftShift = (SLIDER_SCALE.length - 1) - state.selectedIsoIndex;
+      const maxLeftShift = (cfg.sliderScale.length - 1) - state.selectedIsoIndex;
       state.leftShift = Math.max(minLeftShift, Math.min(maxLeftShift, Math.round(desiredShift)));
       updateUI();
     }
@@ -1192,15 +1527,28 @@
     }
 
     function onSelectEV(val) {
-      const targetEv = parseFloat(val);
-      const targetK = SLIDER_SCALE.findIndex(item => Math.abs(item.ev100 - targetEv) < 0.01);
-      if (targetK !== -1) {
-        setClampedLeftShift(targetK - state.selectedIsoIndex);
+      const cfg = getActiveConfig();
+      const numVal = parseFloat(val);
+      // Support both slider k index (from dropdown) and raw EV value (from EV table click)
+      if (Number.isInteger(numVal) && numVal >= 0 && numVal < cfg.sliderScale.length && document.activeElement?.id === 'select-ev') {
+        setClampedLeftShift(numVal - state.selectedIsoIndex);
+        return;
       }
+      let bestK = 0;
+      let minDiff = Infinity;
+      cfg.sliderScale.forEach((item, k) => {
+        const diff = Math.abs(item.ev100 - numVal);
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestK = k;
+        }
+      });
+      setClampedLeftShift(bestK - state.selectedIsoIndex);
     }
 
     function alignToScene(sceneNum) {
-      const targetK = SLIDER_SCALE.findIndex(item => item.sceneNum === sceneNum);
+      const cfg = getActiveConfig();
+      const targetK = cfg.sliderScale.findIndex(item => item.sceneNum === sceneNum);
       if (targetK !== -1) {
         setClampedLeftShift(targetK - state.selectedIsoIndex);
       }
@@ -1396,7 +1744,7 @@
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
-
+    window.setStepMode = setStepMode;
     window.setSpecialMode = setSpecialMode;
     window.openHowToModal = openHowToModal;
     window.closeHowToModal = closeHowToModal;
