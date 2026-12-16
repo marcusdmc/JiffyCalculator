@@ -7,6 +7,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -243,6 +247,9 @@
       </button>
       <button id="btn-mode-stars" onclick="setSpecialMode('stars')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-600 cursor-pointer">
         ✨ Star Trails
+      </button>
+      <button id="btn-scene-timer" onclick="openSceneTimer()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-600 cursor-pointer">
+        💡 Scene Timer
       </button>
       <button onclick="openHowToModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-600 cursor-pointer">
         ? How to Use
@@ -544,6 +551,25 @@
     </section>
   </main>
 
+  <!-- Modal: Scene Timer -->
+  <div id="scene-timer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="scene-timer-title" class="bg-[#f6f1e3] border-2 border-stone-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-stone-900">
+      <div class="flex items-center justify-between border-b border-stone-400 pb-2.5 mb-3">
+        <h3 id="scene-timer-title" class="font-card-title text-xl font-bold uppercase tracking-wide">Scene Timer</h3>
+        <button onclick="closeSceneTimer()" aria-label="Close Scene Timer" class="w-8 h-8 rounded-lg bg-stone-800 text-amber-50 font-bold hover:bg-stone-700 cursor-pointer">✕</button>
+      </div>
+      <p id="scene-timer-selection" class="text-sm text-stone-800"></p>
+      <p id="scene-timer-display" class="font-mono-scale text-4xl font-bold text-center my-5 tabular-nums">00:00:00</p>
+      <p id="scene-timer-status" role="status" class="text-xs text-stone-800"></p>
+      <p class="text-xs text-stone-700 mt-2">Closing the timer cancels it. This timer does not operate your camera and is not precise enough for short exposures; browser or device suspension may delay the display.</p>
+      <div class="mt-4 flex justify-end">
+        <button id="scene-timer-start" onclick="startSceneTimer()" class="px-4 py-2 rounded-lg bg-red-800 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs uppercase tracking-wider cursor-pointer">
+          Start
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: How to Use Dialog -->
   <div id="howto-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
     <div class="bg-[#f6f1e3] border-2 border-stone-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-stone-900">
@@ -556,6 +582,7 @@
         <p><strong>2. Align Scene Number or EV:</strong> Drag the vertical slide strip up or down, move the Slide Position bar, or click any Scene in the right-hand directory so your <strong>Scene Number</strong> lines up directly across from your <strong>Film Speed</strong>.</p>
         <p><strong>3. Read Equivalent Exposures:</strong> Look across to the right window. Every <strong>f/Stop</strong> is now mechanically aligned with its exact <strong>Shutter Speed</strong>. Any combination in the right window yields the exact same exposure!</p>
         <p><strong>4. Check Tripod &amp; Reciprocity Warnings:</strong> Exposures slower than 1/25s require a tripod, and exposures of 1 second or longer require film reciprocity compensation.</p>
+        <p><strong>5. Use the Scene Timer:</strong> Select an exposure pair, open Scene Timer, and press Start. The timer uses the displayed shutter speed, including the Star Trails conversion.</p>
       </div>
       <div class="mt-4 flex justify-end">
         <button onclick="closeHowToModal()" class="px-4 py-2 rounded-lg bg-red-800 hover:bg-red-700 text-white font-semibold text-xs uppercase tracking-wider cursor-pointer">
@@ -1732,6 +1759,84 @@
 
       window.addEventListener('resize', updateUI);
     }
+
+    let sceneTimerInterval = null;
+    let sceneTimerDuration = null;
+
+    function formatTimerTime(milliseconds) {
+      const totalMilliseconds = Math.ceil(Math.max(0, milliseconds));
+      const hours = Math.floor(totalMilliseconds / 3600000);
+      const minutes = Math.floor(totalMilliseconds % 3600000 / 60000);
+      const seconds = Math.floor(totalMilliseconds % 60000 / 1000);
+      const fraction = totalMilliseconds % 1000;
+      const time = [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
+      return fraction ? `${time}.${String(fraction).padStart(3, '0')}` : time;
+    }
+
+    function openSceneTimer() {
+      const { cfg, sRight } = getCurrentAlignment();
+      const item = cfg.sliderScale[state.focusedFStopIndex + sRight];
+      const fstop = cfg.fstops[state.focusedFStopIndex];
+      const isStars = state.specialMode === 'stars';
+      const label = item && (isStars ? item.starLabel : item.shutterLabel);
+      const available = item && label !== '—' && !label.endsWith('+');
+      sceneTimerDuration = available ? item.shutterSec * (isStars && item.shutterSec >= 1 ? 60 : 1) * 1000 : null;
+      document.getElementById('scene-timer-selection').textContent = available
+        ? `Selected exposure: ${fstop.label} / ${label}${isStars ? ' (Star Trails)' : ''}`
+        : 'No exact shutter speed is available for the selected pair. Choose another exposure pair.';
+      document.getElementById('scene-timer-display').textContent = formatTimerTime(sceneTimerDuration || 0);
+      document.getElementById('scene-timer-status').textContent = '';
+      document.getElementById('scene-timer-start').disabled = !available;
+      const modal = document.getElementById('scene-timer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      (available ? document.getElementById('scene-timer-start') : modal.querySelector('[aria-label="Close Scene Timer"]')).focus();
+    }
+
+    function startSceneTimer() {
+      if (sceneTimerDuration === null || sceneTimerInterval !== null) return;
+      const deadline = Date.now() + sceneTimerDuration;
+      const startButton = document.getElementById('scene-timer-start');
+      startButton.disabled = true;
+      document.querySelector('#scene-timer-modal [aria-label="Close Scene Timer"]').focus();
+      document.getElementById('scene-timer-status').textContent = 'Timer running.';
+      function updateTimer() {
+        const remaining = Math.max(0, deadline - Date.now());
+        document.getElementById('scene-timer-display').textContent = formatTimerTime(remaining);
+        if (remaining === 0) {
+          clearInterval(sceneTimerInterval);
+          sceneTimerInterval = null;
+          startButton.disabled = false;
+          document.getElementById('scene-timer-status').textContent = 'Time is up.';
+        }
+      }
+      sceneTimerInterval = setInterval(updateTimer, 50);
+      updateTimer();
+    }
+
+    function closeSceneTimer() {
+      clearInterval(sceneTimerInterval);
+      sceneTimerInterval = null;
+      sceneTimerDuration = null;
+      const modal = document.getElementById('scene-timer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('btn-scene-timer').focus();
+    }
+
+    document.addEventListener('keydown', (event) => {
+      const modal = document.getElementById('scene-timer-modal');
+      if (modal.classList.contains('hidden')) return;
+      if (event.key === 'Escape') {
+        closeSceneTimer();
+      } else if (event.key === 'Tab') {
+        const buttons = Array.from(modal.querySelectorAll('button:not(:disabled)'));
+        const index = buttons.indexOf(document.activeElement);
+        const next = event.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
+        event.preventDefault();
+        buttons[next].focus();
+      }
+    });
 
     function openHowToModal() {
       const m = document.getElementById('howto-modal');
